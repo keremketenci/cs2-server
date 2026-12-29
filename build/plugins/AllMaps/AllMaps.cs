@@ -6,7 +6,8 @@ using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Commands;
 using CounterStrikeSharp.API.Modules.Utils;
 using GameModeManager.Shared;
-using MenuManagerAPI.Shared;
+using CounterStrikeSharp.API.Modules.Menu;
+using MenuManager;
 
 namespace AllMaps;
 
@@ -24,12 +25,13 @@ public class AllMapsConfig : BasePluginConfig
 public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 {
     public override string ModuleName => "All Maps";
-    public override string ModuleVersion => "1.2.1";
+    public override string ModuleVersion => "1.3.0";
     public override string ModuleAuthor => "Ghost Territory";
     public override string ModuleDescription => "!maps2 / !allmaps: any mode's maps, same mode. !modes2 / !allmodes: any mode, same map";
 
     public AllMapsConfig Config { get; set; } = new();
-    private readonly PluginCapability<IMenuAPI> _menuCapability = new("menu:api");
+    // PanoramaMenuManager (MenuManagerCore), the same menus as GameModeManager 2.0
+    private readonly PluginCapability<IMenuApi?> _menuCapability = new("menu:nfcore");
     private readonly PluginCapability<IGameModeApi?> _gameModeCapability = new("game_mode:api");
 
     public void OnConfigParsed(AllMapsConfig config) => Config = config;
@@ -72,7 +74,7 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
                 ChangeModeKeepMap(p, game, mode);
             }, isCurrent);
         }
-        api.OpenMenu(menu, player);
+        menu.Open(player);
     }
 
     private void ChangeModeKeepMap(CCSPlayerController player, IGameModeApi game, GameModeManager.Shared.Models.IMode mode)
@@ -124,7 +126,7 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 
     // Pages = GameModeManager's modes, maps = the maps of each mode's map groups. Read from GameModeManager on every
     // open, so adding a map to a mode's map group in gamemodes_server.txt is enough.
-    private void OpenModes(IMenuAPI api, CCSPlayerController player, IGameModeApi game)
+    private void OpenModes(IMenuApi api, CCSPlayerController player, IGameModeApi game)
     {
         var menu = api.GetMenu("All maps");
         foreach (var mode in game.State.Modes.Values)
@@ -136,10 +138,10 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 
             menu.AddMenuOption($"{mode.Name} ({maps.Count})", (p, _) => OpenMaps(api, p, game, mode.Name, maps));
         }
-        api.OpenMenu(menu, player);
+        menu.Open(player);
     }
 
-    private void OpenMaps(IMenuAPI api, CCSPlayerController player, IGameModeApi game, string title,
+    private void OpenMaps(IMenuApi api, CCSPlayerController player, IGameModeApi game, string title,
         List<GameModeManager.Shared.Models.IMap> maps)
     {
         var menu = api.GetMenu(title, p => OpenModes(api, p, game));
@@ -154,6 +156,6 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
                 game.Control.ChangeMap(map, MapChangeDelay);
             });
         }
-        api.OpenMenu(menu, player);
+        menu.Open(player);
     }
 }

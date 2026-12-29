@@ -1,49 +1,36 @@
 {
-  "Version": 12,
-  "RTV": {
-    "Enabled": true,
-    "Style": "center",
-    "PerMap": false,
-    "HideHud": true,
-    "MinRounds": 0,
-    "MinPlayers": 1,
-    "VoteDuration": 60,
-    "OptionsToShow": 999,
-    "VotePercentage": 51,
-    "OptionsInCoolDown": 3,
-    "EndOfMapVote": false,
-    "IncludeModes": true,
-    "IncludeExtend": true,
-    "MaxExtends": 6,
-    "ExtendTime": 10,
-    "ExtendRounds": 5,
-    "ModePercentage": 50,
-    "EnabledInWarmup": false,
-    "HideHudAfterVote": false,
-    "NominationEnabled": true,
-    "MaxNominationWinners": 1,
-    "ChangeImmediately": false,
-    "TriggerKillsBeforeEnd": 13,
-    "TriggerRoundsBeforeEnd": 2,
-    "TriggerSecondsBeforeEnd": 120,
-    "RepeatCurrentMapWhenNoVote": true
-  },
+  "Version": 13,
+  "WorkshopAddon": "3831211166",
   "Maps": {
-    "Mode": 0,
     "Delay": 5,
-    "Style": "center",
     "Default": "de_dust2"
   },
   "Votes": {
     "Enabled": false,
-    "Maps": true,
-    "Style": "center",
     "GameModes": true,
-    "GameSettings": false
+    "GameSettings": false,
+    "Style": "menu",
+    "Percentage": 51,
+    "Duration": 30,
+    "MinPlayers": 1,
+    "Cooldown": 60,
+    "AllowSpectators": false,
+    "AllowInWarmup": false,
+    "NativeTitleToken": "",
+    "UsePanorama": false
+  },
+  "MapChooser": {
+    "GeneratePools": true,
+    "TriggerSecondsBeforeEnd": 0,
+    "TriggerKillsBeforeEnd": 0,
+    "ModesInVotes": true,
+    "RepeatMapWhenNoVote": true
+  },
+  "AdminPanel": {
+    "Enabled": true
   },
   "Settings": {
     "Enabled": true,
-    "Style": "center",
     "Folder": "settings"
   },
   "Warmup": {
@@ -70,21 +57,13 @@
     ]
   },
   "Commands": {
-    "Map": true,
     "Maps": true,
     "Mode": true,
     "Modes": true,
-    "TimeLeft": true,
-    "TimeLimit": true,
-    "Style": "center"
+    "TimeLimit": true
   },
   "Rotation": {
-    "Enabled": false,
-    "Cycle": 0,
-    "MapGroups": [
-      "mg_active",
-      "mg_comp"
-    ],
+    "Enabled": true,
     "WhenServerEmpty": false,
     "CustomTimeLimit": 600,
     "ModeRotation": false,
@@ -106,7 +85,6 @@
     ]
   },
   "GameModes": {
-    "Style": "center",
     "Default": {
       "Name": "Free Play",
       "Config": "modes/freeplay.cfg",

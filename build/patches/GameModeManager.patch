@@ -1,48 +1,118 @@
-diff -ruN --strip-trailing-cr a/GameModeManager/Config.cs b/GameModeManager/Config.cs
---- a/GameModeManager/Config.cs	2026-10-30 21:23:00.925814700 +0300
-+++ b/GameModeManager/Config.cs	2026-10-31 04:24:47.126472600 +0300
-@@ -53,6 +53,9 @@
-         public int TriggerKillsBeforeEnd { get; set; } = 13; // Kills needed to trigger end of map vote (armsrace/gungame)
-         public int TriggerRoundsBeforeEnd { get; set; } = 2; // Rounds remaining to trigger end of map vote
-         public int TriggerSecondsBeforeEnd { get; set; } = 120; // Seconds remaining to trigger end of map vote
-+        // [LOCAL PATCH] When the match ends without a vote, keep the current map (same mode) instead of a random option.
-+        // Needs mp_match_end_restart 1 so the engine restarts the match.
-+        public bool RepeatCurrentMapWhenNoVote { get; set; } = false;
+diff --git a/GameModeManager/Config.cs b/GameModeManager/Config.cs
+index 774026f..b857d6b 100644
+--- a/GameModeManager/Config.cs
++++ b/GameModeManager/Config.cs
+@@ -34,6 +34,9 @@ namespace GameModeManager
+         public int TriggerSecondsBeforeEnd { get; set; } = 60; // Time-limited modes: start GG1's vote this many seconds before the end
+         public int TriggerKillsBeforeEnd { get; set; } = 13; // Arms race: start GG1's vote when the leader has this many kills
+         public bool ModesInVotes { get; set; } = true; // One random other mode offered in votes and !nominate, reshuffled every map
++        // [LOCAL PATCH] Match ends without a vote: keep the current map and mode instead of a random map (needs
++        // Rotation.Enabled and mp_match_end_restart 1, the engine restarts the match). A finished vote still wins.
++        public bool RepeatMapWhenNoVote { get; set; } = false;
      }
  
-     // Define map settings
-diff -ruN --strip-trailing-cr a/GameModeManager/CrossCutting/ServerManager.cs b/GameModeManager/CrossCutting/ServerManager.cs
---- a/GameModeManager/CrossCutting/ServerManager.cs	2026-10-30 21:23:00.740971000 +0300
-+++ b/GameModeManager/CrossCutting/ServerManager.cs	2026-10-31 04:24:47.131284500 +0300
-@@ -71,10 +71,13 @@
-             CountdownTimer timer = new CountdownTimer(delay, () => 
-             {
-                 // Change map
--                if (Server.IsMapValid(nextMap.Name))
--                    Server.ExecuteCommand($"changelevel \"{nextMap.Name}\"");
--                else if (nextMap.WorkshopId != -1)
-+                // [LOCAL PATCH] Workshop id first. IsMapValid is also true for the workshop map that is loaded
-+                // right now, and changelevel to it unmounts its addon, then the map file is missing and the server
-+                // dies (NETWORK_DISCONNECT_CLIENT_NO_MAP), e.g. picking AWP Only again while on awp_bhop_rocket.
-+                if (nextMap.WorkshopId > 0)
-                     Server.ExecuteCommand($"host_workshop_map \"{nextMap.WorkshopId}\"");
-+                else if (Server.IsMapValid(nextMap.Name))
-+                    Server.ExecuteCommand($"changelevel \"{nextMap.Name}\"");
-                 else
-                     Server.ExecuteCommand($"ds_workshop_changelevel \"{nextMap.Name}\"");
+     // Define admin panel settings
+diff --git a/GameModeManager/Core/MapChooserBridge.cs b/GameModeManager/Core/MapChooserBridge.cs
+index 1f60a99..01fd8bc 100644
+--- a/GameModeManager/Core/MapChooserBridge.cs
++++ b/GameModeManager/Core/MapChooserBridge.cs
+@@ -42,6 +42,8 @@ namespace GameModeManager.Core
+         private bool? _extendInVote;
+         private bool? _roundVote;
+         private bool? _roundVoteConfigured;
++        private bool? _rtvEnabled; // [LOCAL PATCH] css_rtv_enabled
++        private bool? _rtvConfigured; // [LOCAL PATCH] AllowRTV from GG1MapChooser.json
+         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+         public static string MapsFile => Path.Join(Server.GameDirectory, "csgo", "cfg", "GGMCmaps.json");
+         public static string PoolsFile => Path.Join(Server.GameDirectory, "csgo", "cfg", "GGMCmaps.tuning.json");
+@@ -65,6 +67,8 @@ namespace GameModeManager.Core
+                 SetExtendInVote(extend);
+             if (_roundVote is bool roundVote)
+                 SetRoundVote(roundVote);
++            if (_rtvEnabled is bool rtv) // [LOCAL PATCH]
++                SetRtvEnabled(rtv);
  
-@@ -182,6 +185,14 @@
-                         ChangeMap(_pluginState.RTV.NextMap, _config.Maps.Delay);
-                     }
-                 }
-+                // [LOCAL PATCH] No vote happened: keep the current map (and mode) instead of a random option.
-+                // Do not change the map here: workshop maps often do not match their gamemodes_server.txt name,
-+                // so CurrentMap has no workshop id and changing to it fails. The engine restarts the match
-+                // on the same map instead (mp_match_end_restart 1 in cfg/settings/map_voting.cfg).
-+                else if (_config.RTV.RepeatCurrentMapWhenNoVote)
-+                {
-+                    _logger.LogInformation("RTV: Match ended without a vote, the engine restarts it on the same map.");
-+                }
-                 else
-                 {
-                     // If no vote occurred, pick a random option based on RTV settings
+             LoadPools();
+             AddModeBadges();
+@@ -511,6 +515,16 @@ namespace GameModeManager.Core
+             SetGG1Option("WinDrawSettings", "VoteDependsOnRoundWins", enabled && _roundVoteConfigured != false);
+         }
+ 
++        // [LOCAL PATCH] RTV on or off for the current mode (css_rtv_enabled in mode cfgs). GG1's !rtv reads
++        // RTVSettings.AllowRTV on every call. On again means what GG1MapChooser.json says.
++        public void SetRtvEnabled(bool enabled)
++        {
++            _rtvEnabled = enabled;
++            var settings = GetGG1Settings("RTVSettings");
++            _rtvConfigured ??= settings?.GetType().GetProperty("AllowRTV")?.GetValue(settings) as bool?;
++            SetGG1Option("RTVSettings", "AllowRTV", enabled && _rtvConfigured != false);
++        }
++
+         private static object? GetGG1Settings(string section)
+         {
+             var mapChooser = FindMapChooser();
+diff --git a/GameModeManager/CrossCutting/ServerManager.cs b/GameModeManager/CrossCutting/ServerManager.cs
+index b613358..36f3707 100644
+--- a/GameModeManager/CrossCutting/ServerManager.cs
++++ b/GameModeManager/CrossCutting/ServerManager.cs
+@@ -122,10 +122,13 @@ namespace GameModeManager.CrossCutting
+ 
+         private void RunMapCommand(IMap nextMap)
+         {
+-            if (Server.IsMapValid(nextMap.Name))
+-                Server.ExecuteCommand($"changelevel \"{nextMap.Name}\"");
+-            else if (nextMap.WorkshopId != -1)
++            // [LOCAL PATCH] Workshop id first. IsMapValid is also true for the workshop map that is loaded right now,
++            // and changelevel to it unmounts its addon, then the map file is missing and the server dies
++            // (NETWORK_DISCONNECT_CLIENT_NO_MAP), e.g. picking AWP again while on awp_bhop_rocket.
++            if (nextMap.WorkshopId > 0)
+                 Server.ExecuteCommand($"host_workshop_map \"{nextMap.WorkshopId}\"");
++            else if (Server.IsMapValid(nextMap.Name))
++                Server.ExecuteCommand($"changelevel \"{nextMap.Name}\"");
+             else
+                 Server.ExecuteCommand($"ds_workshop_changelevel \"{nextMap.Name}\"");
+         }
+@@ -214,6 +217,15 @@ namespace GameModeManager.CrossCutting
+             if (MapChanging)
+                 return;
+ 
++            // [LOCAL PATCH] Nobody voted: keep the current map and mode instead of a random map. Do not change the map
++            // here: a workshop map whose real name differs from its gamemodes_server.txt name can't be reloaded
++            // reliably. The engine restarts the match on it instead (mp_match_end_restart 1 in cfg/settings/map_voting.cfg).
++            if (_config.MapChooser.RepeatMapWhenNoVote && !_mapChooser.NextMapChosen())
++            {
++                _logger.LogInformation("Match ended without a vote: the engine restarts it on the same map.");
++                return;
++            }
++
+             bool modeDue = _config.Rotation.ModeRotation &&
+                 _pluginState.Game.MapRotations != 0 && _pluginState.Game.MapRotations % _config.Rotation.ModeInterval == 0;
+             _pluginState.Game.MapRotations++;
+diff --git a/GameModeManager/Features/MapChooserVote.cs b/GameModeManager/Features/MapChooserVote.cs
+index 78509c7..ef256d8 100644
+--- a/GameModeManager/Features/MapChooserVote.cs
++++ b/GameModeManager/Features/MapChooserVote.cs
+@@ -59,6 +59,8 @@ namespace GameModeManager.Features
+             plugin.AddCommand("css_rtv_end_of_map_vote", "Same as css_mapvote_auto.", OnAutoVoteCommand);
+             plugin.AddCommand("css_rtv_extend", "Same as css_mapvote_extend.", OnExtendCommand);
+             plugin.AddCommand("css_rtv_start_vote", "Starts the end-of-map vote.", OnStartVoteCommand);
++            // [LOCAL PATCH] 1.0.x mode cfgs also run css_rtv_enabled (off for FACEIT matches), 2.0.0 dropped it
++            plugin.AddCommand("css_rtv_enabled", "RTV on or off for this mode. Usage: css_rtv_enabled <true|false>", OnRtvEnabledCommand);
+ 
+             plugin.AddCommandListener("host_workshop_map", OnWorkshopMapCommand, HookMode.Pre);
+             plugin.RegisterEventHandler<EventRoundStart>(OnRoundStart);
+@@ -109,6 +111,14 @@ namespace GameModeManager.Features
+             _mapChooser.StartMapVote();
+         }
+ 
++        // [LOCAL PATCH] css_rtv_enabled, same pattern as css_mapvote_extend
++        [CommandHelper(minArgs: 1, usage: "<true|false>", whoCanExecute: CommandUsage.SERVER_ONLY)]
++        public void OnRtvEnabledCommand(CCSPlayerController? player, CommandInfo command)
++        {
++            if (bool.TryParse(command.ArgByIndex(1), out bool enabled))
++                _mapChooser.SetRtvEnabled(enabled);
++        }
++
+         // Define event handlers
+         // GG1 runs host_workshop_map when a vote's winner is a workshop map. A mode entry isn't one: change the mode
+         // instead. GG1 has already counted down, so no second delay.

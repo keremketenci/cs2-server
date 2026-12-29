@@ -14,54 +14,72 @@ linked in the "Manual guide" column below. Keep the guide in sync whenever a pat
 
 | Plugin | Built from | Source | Patch file | Manual guide | Code changes |
 |---|---|---|---|---|---|
-| GameModeManager | `nickj609/GameModeManager` main, commit `0f354d1d569b91ea9fd9b7e37a54d0b3a5dd2e70` | `build/gmm-src` | `GameModeManager.patch` | [GameModeManager.md](GameModeManager.md) | 1 feature patch + 1 crash fix, see below (built from main because release v1.0.63 never loaded menus with Votes.Enabled and never refreshed !maps) |
-| MenuManagerAPI | `nickj609/MenuManagerAPI` tag v1.0.3, commit `79c307ef516d2b3de707f2e0e7a037923beb2cb5` | `build/mmapi-src` | `MenuManagerAPI.patch` | [MenuManagerAPI.md](MenuManagerAPI.md) | 2 bug fixes + 1 build fix, see below |
+| GameModeManager | `nickj609/GameModeManager` main, commit `7b5d8fedba2eda147f2e3bdb0663fb59728c259f` (2.0.0) | `build/gmm-src` | `GameModeManager.patch` | [GameModeManager.md](GameModeManager.md) | 1 crash fix + 1 feature + 1 compatibility command, see below |
+| MenuManagerAPI (**not installed since 2026-11-02**) | `nickj609/MenuManagerAPI` tag v1.0.3, commit `79c307ef516d2b3de707f2e0e7a037923beb2cb5` | `build/mmapi-src` | `MenuManagerAPI.patch` | [MenuManagerAPI.md](MenuManagerAPI.md) | 2 bug fixes + 1 build fix, kept only to send upstream |
 | CS2 Parachute | `Franc1sco/CS2-Parachute` main, commit `c3be1bef3074ff4140e2fda97e13420dec5f47de` (5 commits after release 1.5.2) | `build/parachute-src` | `Parachute.patch` | [Parachute.md](Parachute.md) | 1 bug fix, see below |
 | Retakes | `B3none/cs2-retakes` tag 3.1.1, commit `2fde4a9cc21e791d6909b98bacc833aa5c54bdad` | `build/retakes-src` | `RetakesPlugin.patch` | [RetakesPlugin.md](RetakesPlugin.md) | 1 feature patch (in-game toggles), see below |
 
 ## GameModeManager
 
-Still actively maintained upstream. Patched anyway at the owner's explicit request (2026-10-30), so this patch
-has to be re-applied after every update until upstream offers the same option.
+Version 2.0.0 (2026-11-01) since 2026-11-02. 2.0 is a rewrite: menus are PanoramaMenuManager (`plugins/MenuManagerCore`),
+map votes, RTV and nominate are GG1MapChooser, both shipped in the release zip. My 1.x patches (commit 0f354d1) were
+redone for 2.0; the 1.x source and DLLs are in `backups/gmm-1.x-before-2.0-20261102/`.
 
-### Patch 1: replay the current map when nobody voted (feature)
+Building needs the .NET 10 SDK and the PanoramaMenuManagerCS2 source next to `gmm-src` (`build/PanoramaMenuManagerCS2`,
+not in git), see the guide.
 
-- Files: `GameModeManager/Config.cs` (new `RTV.RepeatCurrentMapWhenNoVote`, default `false` = upstream behavior)
-  and `GameModeManager/CrossCutting/ServerManager.cs`, method `TriggerRotation()`.
-- Why: with `EndOfMapVote: false` and `ChangeImmediately: false`, a match that ends without an !rtv vote made
-  GameModeManager pick a random map or mode. The owner wants the same map and mode to start again instead.
-- Fix: new `else if` branch before the random pick: when the option is on, GameModeManager does nothing
-  (only logs it) and the engine restarts the match on the same map because `cfg/settings/map_voting.cfg` sets
-  `mp_match_end_restart 1` (after `mp_match_restart_delay`, 25 s). A finished !rtv vote still wins: GameModeManager
-  changes the map 5 s after the match ends, before the engine restart.
-- First version (2026-10-30) reloaded `_pluginState.Game.CurrentMap` with `ChangeMap`. That failed on workshop maps:
-  when the map's real name differs from its `gamemodes_server.txt` name, CurrentMap has no workshop id, the change
-  command fails and the engine loaded the next map instead. Do not go back to that.
-- My config sets `"RepeatCurrentMapWhenNoVote": true` in `configs/plugins/GameModeManager/GameModeManager.json`
-  and `mp_match_end_restart 1` in `cfg/settings/map_voting.cfg` (run by aim, awp, deathmatch and gungame settings).
+### Patch 1: server crash when changing to the workshop map that is already loaded (bug fix)
 
-### Patch 2: server crash when changing to the workshop map that is already loaded (bug fix)
-
-- File: `GameModeManager/CrossCutting/ServerManager.cs`, method `ChangeMap()`.
-- Symptom: on awp_bhop_rocket, picking "AWP Only" again in !modes killed the server. Console:
+- File: `GameModeManager/CrossCutting/ServerManager.cs`, method `RunMapCommand()` (`ChangeMap()` in 1.x).
+- Symptom: on awp_bhop_rocket, picking "AWP" again in !modes killed the server. Console:
   `changelevel "awp_bhop_rocket"`, `Unmounting addon '3142070597'`,
   `Failed to mount world vpk file maps/awp_bhop_rocket.vpk`, `NETWORK_DISCONNECT_CLIENT_NO_MAP`, then the process exits.
-- Cause: `ChangeMap` tried `Server.IsMapValid(name)` before the workshop id. For the workshop map that is loaded right
-  now IsMapValid is true, so it used `changelevel`, which unmounts the map's own addon first.
+- Cause: it tried `Server.IsMapValid(name)` before the workshop id. For the workshop map that is loaded right
+  now IsMapValid is true, so it used `changelevel`, which unmounts the map's own addon first. Still the same in 2.0.0.
 - Fix: use `host_workshop_map <id>` whenever the map has a workshop id, `changelevel` only for maps without one.
+
+### Patch 2: replay the current map when nobody voted (feature)
+
+- Files: `GameModeManager/Config.cs` (new `MapChooser.RepeatMapWhenNoVote`, default `false` = upstream behavior)
+  and `GameModeManager/CrossCutting/ServerManager.cs`, method `TriggerRotation()`.
+- Why: at the end of a match 2.0 changes to GG1MapChooser's vote winner, or a random map of the mode when nobody voted.
+  I want the same map and mode to start again when nobody voted (1.x had `RTV.RepeatCurrentMapWhenNoVote` for this).
+- Fix: when the option is on and GG1 has no chosen next map (`MapChooserBridge.NextMapChosen()`), `TriggerRotation()`
+  only logs it and returns; the engine restarts the match on the same map because `cfg/settings/map_voting.cfg` sets
+  `mp_match_end_restart 1` (after `mp_match_restart_delay`, 25 s). A finished vote still wins: GameModeManager
+  changes the map 5 s after the match ends, before the engine restart.
+- Needs `"Rotation": { "Enabled": true }`: with rotation off 2.0 does not change the map at match end at all, not even
+  to a vote winner.
+- Do not reload `CurrentMap` with a map change instead: that failed in 1.x on workshop maps whose real name differs
+  from their `gamemodes_server.txt` name (no workshop id, the engine loaded another map).
+
+### Patch 3: `css_rtv_enabled` for mode cfgs (compatibility)
+
+- Files: `GameModeManager/Features/MapChooserVote.cs` (command + handler) and `GameModeManager/Core/MapChooserBridge.cs`
+  (`SetRtvEnabled()`, applied again in `Initialize()`).
+- Why: 13 of my mode cfgs run `css_rtv_enabled true|false` (off for the FACEIT modes, so nobody can rtv during a match).
+  2.0 kept `css_rtv_end_of_map_vote` and `css_rtv_extend` from 1.x but dropped `css_rtv_enabled`.
+- Fix: same pattern as 2.0's own `css_mapvote_extend`: sets GG1's `RTVSettings.AllowRTV` while running (GG1's !rtv reads
+  it on every call). `true` means "what GG1MapChooser.json says". Stored and applied again once GG1 is loaded, because
+  the first cfgs run before it.
+
+### Config that goes with it
+
+- `configs/plugins/GameModeManager/GameModeManager.json` (Version 13): `MapChooser.RepeatMapWhenNoVote: true`,
+  `Rotation.Enabled: true`, `MapChooser.TriggerSecondsBeforeEnd: 0` and `TriggerKillsBeforeEnd: 0` (no automatic
+  end-of-map vote, like `EndOfMapVote: false` in 1.x), `Warmup.Enabled: false`, `Votes.Enabled: false`.
+- `configs/plugins/GG1MapChooser/GG1MapChooser.json`: release config with `VotesToWin 0.51`, `ExtendMapInVote true`
+  (10 min, max 6), `RTVDelayFromStart 0`, `VoteDependsOnRoundWins false`, `VoteDependsOnTimeLimit false`.
+- `cfg/settings/map_voting.cfg`: `mp_match_end_restart 1`.
 
 ### Build and install
 
-```sh
-cd build/gmm-src
-dotnet build GameModeManager.sln -c Release
-```
-
-Copy `GameModeManager/bin/Release/net8.0/GameModeManager.dll` (+ `.pdb`) to
-`custom_files/addons/counterstrikesharp/plugins/GameModeManager/`. Never copy the shared/ DLLs into the plugin folder.
-The unpatched build is kept in `backups/GameModeManager-0f354d1-unpatched/`.
+See [GameModeManager.md](GameModeManager.md) ("Build and install").
 
 ## MenuManagerAPI
+
+**Not installed since 2026-11-02**: GameModeManager 2.0 and AllMaps 1.3 use PanoramaMenuManager instead, and no other
+plugin needs it. The fixes below are kept to send upstream ("Upstream contributions" in the root `README.md`).
 
 Project state when patched (2026-10-30): last release v1.0.3 on 2026-02-15, last commit 2026-02-16,
 PR #4 (another menu-close fix) open and unanswered since 2026-08-22.

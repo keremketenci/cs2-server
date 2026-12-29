@@ -60,8 +60,8 @@ Self-built plugins only. Set `reviewedMain` to the full sha of the newest main c
 (add the line after `patched` if it is missing):
 
 ```json
-"patched": "build/patches/MenuManagerAPI.md",
-"reviewedMain": "ccab9728edb3bc480ec9236fd1286e79a9e1792e"
+"patched": "build/patches/RetakesPlugin.md",
+"reviewedMain": "<full sha of the newest main commit you reviewed>"
 ```
 
 Do not change `installed` for this: it must still say what is really installed.

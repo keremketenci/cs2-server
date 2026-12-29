@@ -1,21 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- .NET 10 like GameModeManager 2.0 and PanoramaMenuManager (CounterStrikeSharp >= 1.0.369) -->
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>AllMaps</AssemblyName>
-    <Version>1.2.1</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Provided by CounterStrikeSharp on the server, so it is not copied to the output -->
-    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.362">
+    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.378">
       <ExcludeAssets>runtime</ExcludeAssets>
     </PackageReference>
-    <!-- Loaded by CounterStrikeSharp from shared/MenuManagerAPI.Shared, never copy it into the plugin folder -->
-    <Reference Include="MenuManagerAPI.Shared">
-      <HintPath>..\..\..\cs2-server\custom_files\addons\counterstrikesharp\shared\MenuManagerAPI.Shared\MenuManagerAPI.Shared.dll</HintPath>
+    <!-- PanoramaMenuManager API (menu:nfcore), loaded by CounterStrikeSharp from shared/MenuManagerApi, never copy it into the plugin folder -->
+    <Reference Include="MenuManagerApi">
+      <HintPath>..\..\..\cs2-server\custom_files\addons\counterstrikesharp\shared\MenuManagerApi\MenuManagerApi.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <!-- GameModeManager API (game_mode:api), also loaded from shared/ -->

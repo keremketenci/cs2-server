@@ -74,11 +74,36 @@
       "patched": "build/patches/Parachute.md"
     },
     {
-      "name": "MenuManager [Core]",
+      "name": "PanoramaMenuManager (plugins/MenuManagerCore, bundled with GameModeManager)",
       "folder": "plugins/MenuManagerCore",
-      "repo": "NickFox007/MenuManagerCS2",
-      "installed": "1.4.1",
-      "keep": []
+      "repo": "RRimmer/PanoramaMenuManagerCS2",
+      "installed": "MenuManagerCS2-1.3.01",
+      "keep": [
+        "configs/plugins/MenuManagerCore/*.json (release defaults)",
+        "shared/MenuManagerApi comes with it, update both together",
+        "do not install its PlayerSettings/AnyBaseLib stubs: the original PlayerSettings + AnyBaseLib stay (SimpleAdmin checks them)",
+        "replaced NickFox007/MenuManagerCS2 1.4.1 on 2026-11-02 (menu:nfcore API is a superset, SimpleAdmin menus keep working)"
+      ]
+    },
+    {
+      "name": "GG1MapChooser (bundled with GameModeManager)",
+      "folder": "plugins/GG1MapChooser",
+      "repo": "ssypchenko/GG1MapChooser",
+      "installed": "1.8.1",
+      "keep": [
+        "configs/plugins/GG1MapChooser/GG1MapChooser.json: release config + VotesToWin 0.51, ExtendMapInVote true (10 min, max 6), RTVDelayFromStart 0, VoteDependsOnRoundWins false, VoteDependsOnTimeLimit false (no automatic end-of-map vote)",
+        "shared/ggmcAPI comes with it",
+        "GameModeManager reads GG1 internals by reflection: update only together with a GameModeManager release that supports the new version"
+      ]
+    },
+    {
+      "name": "PMM_GG1MapChooser (bundled with GameModeManager)",
+      "folder": "plugins/PMM_GG1MapChooser",
+      "repo": "RRimmer/PMM-GG1MapChooser",
+      "installed": "PMM_GG1MapChooser-0.1.0",
+      "keep": [
+        "configs/plugins/PMM_GG1MapChooser/PMM_GG1MapChooser.json (release defaults)"
+      ]
     },
     {
       "name": "PlayerSettings [Core]",
@@ -86,7 +111,8 @@
       "repo": "NickFox007/PlayerSettingsCS2",
       "installed": "0.9.4",
       "keep": [
-        "plugins/PlayerSettings/settings.sqlite (live database, never overwrite)"
+        "plugins/PlayerSettings/settings.sqlite (live database, never overwrite)",
+        "not used by the menus any more (PanoramaMenuManager stores menu settings itself) but kept: CS2-SimpleAdmin checks plugins/PlayerSettings and shared/PlayerSettingsApi"
       ]
     },
     {
@@ -94,7 +120,9 @@
       "folder": "shared/AnyBaseLib",
       "repo": "NickFox007/AnyBaseLibCS2",
       "installed": "0.9.4",
-      "keep": []
+      "keep": [
+        "needed by PlayerSettings only; keep the original, not PanoramaMenuManager's stub"
+      ]
     },
     {
       "name": "Custom Votes",
@@ -109,23 +137,14 @@
       "name": "GameModeManager (self-built)",
       "folder": "plugins/GameModeManager",
       "repo": "nickj609/GameModeManager",
-      "installed": "commit:0f354d1d569b91ea9fd9b7e37a54d0b3a5dd2e70",
+      "installed": "commit:7b5d8fedba2eda147f2e3bdb0663fb59728c259f",
       "keep": [
-        "configs/plugins/GameModeManager/GameModeManager.json",
+        "configs/plugins/GameModeManager/GameModeManager.json (Version 13 since 2.0.0: RTV settings moved to MapChooser + GG1MapChooser.json)",
+        "release zip also has PanoramaMenuManager (plugins/MenuManagerCore), GG1MapChooser, PMM_GG1MapChooser and shared/ (GameModeManager.Shared, MenuManagerApi, ggmcAPI): update them together",
+        "never copy the zip's cfg/settings or cfg/warmup over mine (my own cfg/settings, warmup is off)",
         "never copy shared/ DLLs into the plugin folder"
       ],
       "patched": "build/patches/GameModeManager.md"
-    },
-    {
-      "name": "MenuManagerAPI (self-built)",
-      "folder": "plugins/MenuManagerAPI",
-      "repo": "nickj609/MenuManagerAPI",
-      "installed": "v1.0.3",
-      "keep": [
-        "copy only MenuManagerAPI.dll/.pdb, never shared/ or PlayerSettings from bin/"
-      ],
-      "patched": "build/patches/MenuManagerAPI.md",
-      "reviewedMain": "ccab9728edb3bc480ec9236fd1286e79a9e1792e"
     },
     {
       "name": "CS2_ExecAfter",
@@ -278,12 +297,13 @@
       "name": "All Maps (our own)",
       "folder": "plugins/AllMaps",
       "repo": "",
-      "installed": "1.2.1",
+      "installed": "1.3.0",
       "keep": [
-        "source: build/plugins/AllMaps",
+        "source: build/plugins/AllMaps (.NET 10 since 1.3.0)",
         "!maps2 / !allmaps (@css/changemap): one page per GameModeManager mode with its maps (read from GameModeManager, no own list), map change via the GameModeManager API",
         "!modes2 / !allmodes: exec the mode cfg + reload the current map (needs GameModeManager.Shared game_mode:api)",
-        "configs/plugins/AllMaps/AllMaps.json: Permission only (Categories removed in 1.2.0)"
+        "menus: PanoramaMenuManager API (menu:nfcore) since 1.3.0, before that MenuManagerAPI",
+        "configs/plugins/AllMaps/AllMaps.json: Permission only"
       ]
     },
     {

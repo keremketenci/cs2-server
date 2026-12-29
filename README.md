@@ -33,18 +33,19 @@ Game files, the server's live databases (SimpleAdmin, Retakes allocator), `backu
 
 ## Upstream contributions
 
-The fixes I made to other people's plugins should go back to them. Plan: fork the upstream project, apply the
-change (the step-by-step guides in `build/patches/<Plugin>.md` work for that too), open a pull request.
+The fixes I made to other people's plugins should go back to them as pull requests (one change per PR).
+What each change does and why is in `build/patches/README.md` and the step-by-step guides there.
 
-| Plugin | Change | Suggested way upstream | Status |
+| Plugin | Change | Way upstream | Status |
 |---|---|---|---|
-| GameModeManager | Server crash when changing to the workshop map that is already loaded (`ChangeMap()`) | Pull request (bug fix) | not sent yet |
-| GameModeManager | Option to replay the current map when the match ends without a vote | Issue first, then a pull request if the maintainer wants it (opt-in option, default off) | not sent yet |
-| MenuManagerAPI | E stops working after picking an option that closes the menu (`Choose()`) | Pull request (bug fix) | not sent yet |
+| GameModeManager | Server crash when changing to the workshop map that is already loaded | Pull request (bug fix) | not sent yet |
+| GameModeManager | Option to replay the current map when the match ends without a vote | Issue first, then a pull request | not sent yet |
+| GameModeManager | `css_rtv_enabled` for 1.0.x mode cfgs, dropped in 2.0.0 | Pull request (compatibility) | not sent yet |
+| MenuManagerAPI | E stops working after picking an option that closes the menu | Pull request (bug fix) | not sent yet |
 | MenuManagerAPI | Build fails: PlayerSettingsAPI `HintPath` points to the drive root | Pull request (build fix) | not sent yet |
-| MenuManagerAPI | Menus stuck after a map or round change | Already open upstream as [PR #4](https://github.com/nickj609/MenuManagerAPI/pull/4) by another contributor: comment there that it fixes the bug for me too, and suggest my extra pawn check in `CloseMenu()` | not sent yet |
-| CS2 Parachute | `KeyNotFoundException` after loading the plugin mid-game | Pull request (bug fix); the project has had no commits since 2024 | not sent yet |
-| CS2 Retakes | In-game convars to turn team scramble and balance on and off | Issue first (feature request) | not sent yet |
+| MenuManagerAPI | Menus stuck after a map or round change | Comment on the open [PR #4](https://github.com/nickj609/MenuManagerAPI/pull/4) (same fix) + my pawn check | not sent yet |
+| CS2 Parachute | `KeyNotFoundException` after loading the plugin mid-game | Pull request (bug fix); no upstream commits since 2024 | not sent yet |
+| CS2 Retakes | In-game convars to turn team scramble and balance on and off | Issue first, then a pull request against `master` | not sent yet |
 
 Update the status column when something is sent or merged. When upstream merges a fix, drop my patch
 (`build/patches/README.md`, "When a new upstream version comes out").
