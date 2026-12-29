@@ -85,6 +85,7 @@
     "Command": "hmatch",
     "Message": [
       "{GOLD}========== {BLUE}FACEIT MATCH {GOLD}==========",
+      " {LIME}!matchzy {GREY}- {DEFAULT}all of these as a menu",
       " {LIME}.ready {GREY}/ {LIME}.r {GREY}- {DEFAULT}ready up",
       " {LIME}.unready {GREY}- {DEFAULT}not ready anymore",
       " {LIME}.stay {GREY}/ {LIME}.switch {GREY}- {DEFAULT}knife winners pick their side",
@@ -105,6 +106,7 @@
     "Command": "hprac",
     "Message": [
       "{GOLD}========== {BLUE}UTILITY PRACTICE {GOLD}==========",
+      " {LIME}!matchzy {GREY}- {DEFAULT}practice tools as a menu",
       " {LIME}.rethrow {GREY}- {DEFAULT}throw your last grenade again",
       " {LIME}.last {GREY}- {DEFAULT}go back to where you threw it",
       " {LIME}.savenade <name> {GREY}/ {LIME}.loadnade {GREY}- {DEFAULT}save / load a lineup",

@@ -28,7 +28,7 @@ Game files, the server's live databases (SimpleAdmin, Retakes allocator), `backu
 ## Building
 
 - Own plugins and most self-built ones: .NET 8 SDK, `dotnet build -c Release` in the project folder.
-- Plugins that target .NET 10 (Retakes): .NET 10 SDK.
+- Plugins that target .NET 10 (GameModeManager, AllMaps, Retakes): .NET 10 SDK.
 - Each self-built plugin's build and install steps are in `build/patches/README.md`.
 
 ## Upstream contributions
@@ -40,12 +40,12 @@ What each change does and why is in `build/patches/README.md` and the step-by-st
 |---|---|---|---|
 | GameModeManager | Server crash when changing to the workshop map that is already loaded | Pull request (bug fix) | not sent yet |
 | GameModeManager | Option to replay the current map when the match ends without a vote | Issue first, then a pull request | not sent yet |
-| GameModeManager | `css_rtv_enabled` for 1.0.x mode cfgs, dropped in 2.0.0 | Pull request (compatibility) | not sent yet |
 | MenuManagerAPI | E stops working after picking an option that closes the menu | Pull request (bug fix) | not sent yet |
 | MenuManagerAPI | Build fails: PlayerSettingsAPI `HintPath` points to the drive root | Pull request (build fix) | not sent yet |
 | MenuManagerAPI | Menus stuck after a map or round change | Comment on the open [PR #4](https://github.com/nickj609/MenuManagerAPI/pull/4) (same fix) + my pawn check | not sent yet |
 | CS2 Parachute | `KeyNotFoundException` after loading the plugin mid-game | Pull request (bug fix); no upstream commits since 2024 | not sent yet |
 | CS2 Retakes | In-game convars to turn team scramble and balance on and off | Issue first, then a pull request against `master` | not sent yet |
+| CS2 Retakes | 3.1.2 does not load: it needs `Microsoft.Extensions.Localization.Abstractions` 11, CounterStrikeSharp ships 10 | Pull request against `master` (bug fix) | not sent yet |
 
 Update the status column when something is sent or merged. When upstream merges a fix, drop my patch
 (`build/patches/README.md`, "When a new upstream version comes out").

@@ -3,13 +3,15 @@
 Use this after downloading a new Retakes version, when `RetakesPlugin.patch` does not apply
 or you want to do it yourself. Background and reasons: `README.md#retakes`.
 
-1 change in 2 files. Search for the "Find" text with Ctrl+F (line numbers change between versions).
+2 changes in 3 files. Search for the "Find" text with Ctrl+F (line numbers change between versions).
 
 ## 0. Before you start
 
 1. Download the new source (zip or `git clone https://github.com/B3none/cs2-retakes`).
 2. Check the changelog: if upstream now has convars or commands to turn team scramble and balance
    on and off in game, use those instead and update the `!scron` / `!roton` commands in CustomCommands.
+   Also look at `RetakesPlugin/RetakesPlugin.csproj`: if `Microsoft.Extensions.Localization.Abstractions` is 10.x again,
+   or CounterStrikeSharp ships 11.x by now, skip step 4.
 3. Rename the old `build/retakes-src` (e.g. `retakes-src-old`) and put the new source in `build/retakes-src`.
    Delete the old folder at the end, when everything works.
 
@@ -94,6 +96,21 @@ Leave the constructor parameters as they are, only the two assignments go.
 If the class has no `_plugin` field in the new version, keep the plugin passed to the constructor in one
 (`private readonly RetakesPlugin _plugin;` + `_plugin = plugin;`).
 
+## Step 4: `RetakesPlugin/RetakesPlugin.csproj`, a dependency version the server has
+
+Find:
+
+```xml
+    <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="11.0.0" />
+```
+
+Replace with:
+
+```xml
+    <!-- [LOCAL PATCH] 10.x instead of 11.0.0: CounterStrikeSharp ships assembly version 10.0.0.0, a plugin that asks for 11.0.0.0 fails to load it. -->
+    <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.12" />
+```
+
 ## Build and install
 
 Needs the .NET 10 SDK (user-local, not on PATH):
@@ -104,7 +121,8 @@ cd build/retakes-src/RetakesPlugin
 ```
 
 Output: `build/retakes-src/build-output/addons/counterstrikesharp/plugins/RetakesPlugin`.
-Install the new release files first (deps.json, lang ...), then copy only my `RetakesPlugin.dll` and `.pdb` over them in
+Install the new release files first (lang, map_config, `shared/RetakesPluginShared` ...), then copy my `RetakesPlugin.dll`,
+`.pdb` and `.deps.json` over them in
 `custom_files/addons/counterstrikesharp/plugins/disabled/RetakesPlugin/`.
 
 ## Config that goes with it (already in custom_files, just check it is still there)
@@ -116,7 +134,7 @@ Install the new release files first (deps.json, lang ...), then copy only my `Re
 
 ## Test in game
 
-Load the Retake mode. In the server console `retakes_scramble_enabled` and `retakes_balance_enabled` print `true`.
+Load the Retake mode: the console shows no `Could not load file or assembly` error for Retakes. In the server console `retakes_scramble_enabled` and `retakes_balance_enabled` print `true`.
 `!scroff` / `!rotoff` set them to `false` and scramble / rotation stop from the next round;
 `!scron` / `!roton` turn them back on.
 

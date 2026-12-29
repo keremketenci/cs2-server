@@ -16,7 +16,7 @@ upstream as pull requests (see "Upstream contributions" in `README.md`).
 
 | Plugin | Author | License | My source copy | What I changed |
 |---|---|---|---|---|
-| [GameModeManager](https://github.com/nickj609/GameModeManager) 2.0 (+ Gameloop.Vdf, MIT, Shravan Rajinikanth) | Nickj609 | MIT | `build/gmm-src` | `build/patches/GameModeManager.md` |
+| [GameModeManager](https://github.com/nickj609/GameModeManager) 2.7 (+ Gameloop.Vdf, MIT, Shravan Rajinikanth; MySqlConnector, MIT, Bradley Grainger; MaxMind.Db, Apache-2.0, MaxMind) | Nickj609 | MIT | `build/gmm-src` | `build/patches/GameModeManager.md` |
 | [MenuManagerAPI](https://github.com/nickj609/MenuManagerAPI) (source only: not installed since GameModeManager 2.0, fixes kept to send upstream) | Nickj609 | MIT | `build/mmapi-src` | `build/patches/MenuManagerAPI.md` |
 | [CS2 Retakes](https://github.com/B3none/cs2-retakes) | B3none | GPL-3.0 | `build/retakes-src` | `build/patches/RetakesPlugin.md` |
 | [CS2 Parachute](https://github.com/Franc1sco/CS2-Parachute) | Franc1sco | none published | `build/parachute-src` | `build/patches/Parachute.md` |
@@ -45,9 +45,9 @@ Installed versions are in `build/tools/plugins.json`.
 | K4-DamageInfo | K4ryuu | GPL-3.0 | https://github.com/K4ryuu/K4-DamageInfo |
 | Instadefuse | B3none | GPL-3.0 | https://github.com/B3none/cs2-instadefuse |
 | MultiAddonManager (`addons/multiaddonmanager`, `addons/metamod/multiaddonmanager.vdf`) | Source2ZE | GPL-3.0 | https://github.com/Source2ZE/MultiAddonManager |
-| PanoramaMenuManager (`plugins/MenuManagerCore`, `shared/MenuManagerApi`; shipped with GameModeManager 2.0) | Rimmer (RRimmer), fork of NickFox007's MenuManagerCS2 | GPL-3.0 | https://github.com/RRimmer/PanoramaMenuManagerCS2 |
-| GG1MapChooser (+ `shared/ggmcAPI`; shipped with GameModeManager 2.0) | ssypchenko | MIT | https://github.com/ssypchenko/GG1MapChooser |
-| PMM_GG1MapChooser (shipped with GameModeManager 2.0) | Rimmer (RRimmer) | GPL-3.0 | https://github.com/RRimmer/PMM-GG1MapChooser |
+| PanoramaMenuManager (`plugins/MenuManagerCore`, `shared/MenuManagerApi`; shipped with GameModeManager 2.x) | Rimmer (RRimmer), fork of NickFox007's MenuManagerCS2 | GPL-3.0 | https://github.com/RRimmer/PanoramaMenuManagerCS2 |
+| GG1MapChooser (+ `shared/ggmcAPI`; shipped with GameModeManager 2.x) | ssypchenko | MIT | https://github.com/ssypchenko/GG1MapChooser |
+| PMM_GG1MapChooser (shipped with GameModeManager 2.x) | Rimmer (RRimmer) | GPL-3.0 | https://github.com/RRimmer/PMM-GG1MapChooser |
 | Retakes shared API (`shared/RetakesPluginShared`) and map configs | B3none | GPL-3.0 | https://github.com/B3none/cs2-retakes |
 | Advertisement | partiusfabaa | none published | https://github.com/partiusfabaa/cs2-advertisement |
 | PlayerSettings [Core] (+ `shared/PlayerSettingsApi`) | NickFox007 | none published | https://github.com/NickFox007/PlayerSettingsCS2 |
@@ -64,8 +64,12 @@ version I use is the tag in `build/tools/plugins.json`. The license text is in `
 Copyright (c) 2023 Shobhit Pathak; Copyright (c) 2024 - present Ian Lucas; Copyright (c) 2024 HerrMagic;
 Copyright (c) 2024 imi-tat0r (CS2-CustomVotes, CSSharpUtils); Copyright (c) 2024 Nickj609 (GameModeManager);
 Copyright (c) 2025 Nickj609 (MenuManagerAPI); Copyright (c) 2026 NockyCZ; Copyright (c) 2023 ssypchenko (GunGame);
-Copyright (c) 2024 ssypchenko (GG1MapChooser); Copyright (c) 2016 Shravan Rajinikanth (Gameloop.Vdf).
+Copyright (c) 2024 ssypchenko (GG1MapChooser); Copyright (c) 2016 Shravan Rajinikanth (Gameloop.Vdf);
+Copyright 2016-2026 Bradley Grainger (MySqlConnector).
 Each is licensed under the MIT license (same text as this repository's `LICENSE`, with the author's own copyright line).
+
+**Apache-2.0 component:** MaxMind.Db, Copyright (c) 2013-2022 by MaxMind, Inc. The license text is in
+`plugins/GameModeManager/THIRD-PARTY-NOTICES.txt`.
 
 **"None published":** these authors have not published a license. Their files are included only so this server
 setup is complete, with full credit to them, and all rights stay with them. If you are one of these authors and

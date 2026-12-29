@@ -1,5 +1,5 @@
 {
-  "Version": 13,
+  "Version": 19,
   "WorkshopAddon": "3831211166",
   "Maps": {
     "Delay": 5,
@@ -17,26 +17,43 @@
     "AllowSpectators": false,
     "AllowInWarmup": false,
     "NativeTitleToken": "",
-    "UsePanorama": false
+    "NativeQuestions": false
   },
   "MapChooser": {
     "GeneratePools": true,
     "TriggerSecondsBeforeEnd": 0,
     "TriggerKillsBeforeEnd": 0,
+    "Rtv": true,
     "ModesInVotes": true,
-    "RepeatMapWhenNoVote": true
+    "RepeatMapWhenNoVote": true,
+    "NextMapMessages": true
   },
   "AdminPanel": {
-    "Enabled": true
+    "Enabled": true,
+    "CommandMenus": "default"
+  },
+  "Notifications": {
+    "Enabled": true,
+    "Chat": true
   },
   "Settings": {
     "Enabled": true,
-    "Folder": "settings"
+    "Folder": "settings",
+    "Hidden": []
+  },
+  "Actions": {
+    "Enabled": false,
+    "Folder": "actions",
+    "Rounds": true,
+    "RoundsPermission": "@css/generic"
   },
   "Warmup": {
     "Enabled": false,
     "Time": 0,
     "PerMap": false,
+    "MinPlayers": 0,
+    "Ready": false,
+    "ReadyPercent": 100,
     "Default": {
       "Name": "Deathmatch",
       "Config": "warmup/dm.cfg"
@@ -68,6 +85,9 @@
     "CustomTimeLimit": 600,
     "ModeRotation": false,
     "ModeInterval": 4,
+    "ModeVote": "random",
+    "CountSkippedMaps": false,
+    "RecentModes": 2,
     "ModeSchedules": false,
     "Schedule": [
       {
@@ -93,7 +113,11 @@
         "mg_valve_competitive",
         "mg_valve_casual",
         "mg_valve_wingman"
-      ]
+      ],
+      "InVotes": true,
+      "InRotation": true,
+      "MinPlayers": 0,
+      "MaxPlayers": 0
     },
     "MapGroupFile": "gamemodes_server.txt",
     "List": [
@@ -105,7 +129,11 @@
           "mg_valve_competitive",
           "mg_valve_casual",
           "mg_valve_wingman"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Free Play Rounds",
@@ -115,7 +143,11 @@
           "mg_valve_competitive",
           "mg_valve_casual",
           "mg_valve_wingman"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Casual",
@@ -123,7 +155,11 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_valve_casual"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Competitive",
@@ -131,7 +167,11 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_valve_competitive"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "AWP",
@@ -139,7 +179,11 @@
         "DefaultMap": "3367343580",
         "MapGroups": [
           "mg_awp"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Aim",
@@ -147,7 +191,11 @@
         "DefaultMap": "3199551320",
         "MapGroups": [
           "mg_aim"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Retake",
@@ -155,7 +203,11 @@
         "DefaultMap": "de_mirage",
         "MapGroups": [
           "mg_retake"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "FACEIT FF Off",
@@ -163,7 +215,11 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_active"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "FACEIT FF On",
@@ -171,7 +227,11 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_active"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Wingman",
@@ -179,7 +239,11 @@
         "DefaultMap": "de_inferno",
         "MapGroups": [
           "mg_valve_wingman"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Rush",
@@ -187,7 +251,11 @@
         "DefaultMap": "rush_001",
         "MapGroups": [
           "mg_rush"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Gun Game",
@@ -195,7 +263,11 @@
         "DefaultMap": "ar_pool_day",
         "MapGroups": [
           "mg_gg"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Arms Race",
@@ -203,7 +275,11 @@
         "DefaultMap": "ar_baggage",
         "MapGroups": [
           "mg_valve_arms_race"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Deathmatch",
@@ -211,7 +287,11 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_dm"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       },
       {
         "Name": "Utility Practice",
@@ -219,8 +299,38 @@
         "DefaultMap": "de_dust2",
         "MapGroups": [
           "mg_utility"
-        ]
+        ],
+        "InVotes": true,
+        "InRotation": true,
+        "MinPlayers": 0,
+        "MaxPlayers": 0
       }
+    ]
+  },
+  "Store": {
+    "VipFlag": "@css/vip",
+    "MissionCredits": {
+      "Enabled": false,
+      "Easy": 50,
+      "Medium": 100,
+      "Hard": 200,
+      "Weekly": 500
+    }
+  },
+  "Panel": {
+    "Enabled": false,
+    "Url": "wss://agent.example.com/agent",
+    "ServerName": "Production",
+    "SecretsFile": "panel-secrets.json",
+    "Console": false,
+    "PublicAddress": "",
+    "PluginData": true,
+    "DatabaseTls": false,
+    "SkinPicker": true,
+    "Store": true,
+    "Countries": true,
+    "Allow": [
+      "all"
     ]
   }
 }

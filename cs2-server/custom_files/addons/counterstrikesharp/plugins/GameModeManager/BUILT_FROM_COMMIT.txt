@@ -1,1 +1,1 @@
-BUILT_FROM_COMMIT: nickj609/GameModeManager main 7b5d8fedba2eda147f2e3bdb0663fb59728c259f (2.0.0) with local patches, see build/patches/GameModeManager.md
+BUILT_FROM_COMMIT: nickj609/GameModeManager tag v2.7.0 fde4b16bf80c40ddef78cda7c4dc64ad05909716 with local patches, see build/patches/GameModeManager.md

@@ -2,6 +2,7 @@
 #   [> [!IMPORTANT] when the config version changed]  ## Features / ## Bug Fixes / ## Misc  ## Installation  Wiki  Full Changelog
 # The sections come from the merged pull request's description when it has "## " headings, else from the commit
 # subjects since the previous release (feat: -> Features, fix: -> Bug Fixes, everything else -> Misc).
+# Notes from the description get a ## Contributors section thanking anyone else whose commits it doesn't mention.
 # Preview locally: .github\scripts\release-notes.ps1 -PreviousTag v1.0.63
 
 param(
@@ -16,9 +17,18 @@ $ErrorActionPreference = "Stop"
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 
 function Read-AtRef([string]$Ref, [string]$Path) {
+    # A missing path is an answer, not an error: Windows PowerShell would stop on git's message under "Stop"
+    $ErrorActionPreference = "Continue"
     $text = & git -C $repoRoot show "${Ref}:$Path" 2>$null
     if ($LASTEXITCODE -ne 0) { return "" }
     return ($text -join "`n")
+}
+
+# A file of the plugin project at a ref: src/GameModeManager/ since 2.1.x, GameModeManager/ in older tags
+function Read-PluginFile([string]$Ref, [string]$Name) {
+    $text = Read-AtRef $Ref "src/GameModeManager/$Name"
+    if (-not $text) { $text = Read-AtRef $Ref "GameModeManager/$Name" }
+    return $text
 }
 
 # $null when gh isn't signed in or the request fails: the notes then fall back to local git
@@ -51,8 +61,8 @@ function Format-Subject([string]$Subject, [string]$Login) {
     return "- $text"
 }
 
-$version = [regex]::Match((Read-AtRef $Sha "GameModeManager/Plugin.cs"), 'ModuleVersion => "([^"]+)"').Groups[1].Value
-if (-not $version) { throw "No ModuleVersion in GameModeManager/Plugin.cs at $Sha" }
+$version = [regex]::Match((Read-PluginFile $Sha "Plugin.cs"), 'ModuleVersion => "([^"]+)"').Groups[1].Value
+if (-not $version) { throw "No ModuleVersion in src/GameModeManager/Plugin.cs at $Sha" }
 
 # The last published release, not the highest tag: the v1.0.7x tags are older test tags
 if (-not $PreviousTag) {
@@ -74,24 +84,45 @@ if ($prBody -match '(?m)^## \S') {
     $sections = [regex]::Replace("$prBody`n", '(?m)^## [^\n]*\n\s*(?=^## |\z)', '').Trim()
 }
 
+# The commits since the previous release, as "login<tab>subject". Without gh the login is empty.
+$commits = $null
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+    $compare = Get-GitHubJson "repos/$Repo/compare/$PreviousTag...$(& git -C $repoRoot rev-parse $Sha)"
+    if ($compare) {
+        $commits = @($compare.commits | Where-Object { @($_.parents).Count -eq 1 } |
+            ForEach-Object { "$($_.author.login)`t$(($_.commit.message -split "`n")[0])" })
+    }
+}
+if (-not $commits) { $commits = & git -C $repoRoot log "$PreviousTag..$Sha" --no-merges --reverse --format="`t%s" }
+
+# Notes from the description still thank everyone else whose commits are in the release, unless the description already does
+if ($sections) {
+    $thanks = @()
+    foreach ($commit in @($commits)) {
+        $parts = "$commit" -split "`t", 2
+        if ($parts.Count -lt 2 -or -not $parts[0] -or $parts[0] -eq $Owner -or $parts[0] -match '\[bot\]$') { continue }
+        if ($sections -match "@$([regex]::Escape($parts[0]))\b") { continue }
+        $line = Format-Subject $parts[1] $parts[0]
+        if ($line -and $thanks -notcontains $line) { $thanks += $line }
+    }
+    if ($thanks.Count -gt 0) { $sections = "$sections`n`n## Contributors`n$($thanks -join "`n")" }
+    if (-not $compare) { Write-Warning "Couldn't read the commits from GitHub, so contributors aren't credited" }
+}
+
 # Sections: otherwise the commit subjects
 if (-not $sections) {
-    $commits = $null
-    if (Get-Command gh -ErrorAction SilentlyContinue) {
-        $compare = Get-GitHubJson "repos/$Repo/compare/$PreviousTag...$(& git -C $repoRoot rev-parse $Sha)"
-        if ($compare) {
-            $commits = @($compare.commits | Where-Object { @($_.parents).Count -eq 1 } |
-                ForEach-Object { "$($_.author.login)`t$(($_.commit.message -split "`n")[0])" })
-        }
-    }
-    if (-not $commits) { $commits = & git -C $repoRoot log "$PreviousTag..$Sha" --no-merges --reverse --format="`t%s" }
 
     $groups = [ordered]@{ "Features" = @(); "Bug Fixes" = @(); "Misc" = @() }
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($commit in @($commits)) {
         $parts = "$commit" -split "`t", 2
         if ($parts.Count -lt 2) { continue }
         $line = Format-Subject $parts[1] $parts[0]
         if (-not $line) { continue }
+
+        # The same subject twice (two "refactoring" commits) is listed once, whatever its case, prefix or PR number
+        $key = (($parts[1] -replace '^\s*[A-Za-z]+(\([^)]*\))?!?:\s*', '') -replace '\s*\(#\d+\)\s*$', '').Trim()
+        if (-not $seen.Add($key)) { continue }
         $group = if ($parts[1] -match '^\s*feat') { "Features" } elseif ($parts[1] -match '^\s*fix') { "Bug Fixes" } else { "Misc" }
         $groups[$group] += $line
     }
@@ -100,10 +131,10 @@ if (-not $sections) {
 
 # A changed config version gets the same notice as v1.0.60 / v1.0.61, unless the description already has one
 $important = ""
-$configNow = Get-ConfigVersion (Read-AtRef $Sha "GameModeManager/Config.cs")
-$configBefore = Get-ConfigVersion (Read-AtRef $PreviousTag "GameModeManager/Config.cs")
+$configNow = Get-ConfigVersion (Read-PluginFile $Sha "Config.cs")
+$configBefore = Get-ConfigVersion (Read-PluginFile $PreviousTag "Config.cs")
 if ($configNow -and $configNow -ne $configBefore -and $sections -notmatch '\[!IMPORTANT\]') {
-    $important = "> [!IMPORTANT]`n> - If moving from $PreviousTag or earlier, back up your ``GameModeManager.json`` configuration file and let the plugin generate the new version. This version has minor changes to the configuration file. `n>`n`n"
+    $important = "> [!IMPORTANT]`n> - If moving from $PreviousTag or earlier, you don't have to change ``GameModeManager.json``. The new settings are added to it with their defaults when the plugin loads, your values are kept, and the file as it was is saved beside it. `n>`n`n"
 }
 
 $notes = @"
@@ -114,7 +145,7 @@ $important$sections
 2. Update each game mode configuration file (i.e. comp.cfg) to include ``css_gamemode <mode>``.
 3. After the first run, update the configuration file ``GameModeManager.json``.
 
-For more information on the configuration of these features, please see the updated [Wiki](https://github.com/$Repo/wiki).
+For more information on the configuration of these features, please see the updated [Wiki](https://github.com/$Repo/wiki). Coming from an older version, or using the web panel? See [Upgrading](https://github.com/$Repo/wiki/Upgrading).
 
 **Full Changelog**: https://github.com/$Repo/compare/$PreviousTag...v$version
 "@

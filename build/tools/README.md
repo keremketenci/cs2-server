@@ -9,7 +9,7 @@ After every manual plugin change, update it as described below, or the check rep
 | Entry | Compared with | "up to date" when |
 |---|---|---|
 | no `repo` (my own plugin) | nothing | always shown as "own plugin" |
-| `installed` is a tag, e.g. `v2.0.1` | latest GitHub release | release tag equals `installed` (a leading `v` / `build-` is ignored) |
+| `installed` is a tag, e.g. `v2.0.3` | latest GitHub release | release tag equals `installed` (a leading `v` / `build-` is ignored) |
 | same, plus `patched` (self-built from a release) | latest release, then the commits on main after it | release is the same and no commit on main after the tag (or after `reviewedMain`) |
 | `installed` is `commit:<sha>` (self-built from main) | commits on main after that commit | no commit on main after it (or after `reviewedMain`) |
 
@@ -35,7 +35,7 @@ The check only says *something new exists upstream*. Whether it fixes what I pat
 Set `installed` to the new release tag as GitHub shows it:
 
 ```json
-"installed": "v2.0.1",
+"installed": "v2.0.3",
 ```
 
 Add a line to `keep` if the update has new files or settings to keep.

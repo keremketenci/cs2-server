@@ -9,7 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.374" />
+    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.380" />
+    <!-- [LOCAL PATCH] 10.x instead of 11.0.0: CounterStrikeSharp ships assembly version 10.0.0.0, a plugin that asks for 11.0.0.0 fails to load it. -->
     <PackageReference Include="Microsoft.Extensions.Localization.Abstractions" Version="10.0.12" />
     <ProjectReference Include="..\RetakesPluginShared\RetakesPluginShared.csproj"><Private>false</Private></ProjectReference>
   </ItemGroup>

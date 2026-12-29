@@ -50,8 +50,11 @@
 Thumbs.db
 desktop.ini
 
-# PanoramaMenuManagerCS2 source, only needed to build GameModeManager 2.0 (see build/patches/GameModeManager.md)
+# PanoramaMenuManagerCS2 source, only needed to build GameModeManager 2.x (see build/patches/GameModeManager.md)
 /build/PanoramaMenuManagerCS2/
+
+# Ready-made third-party files from the GameModeManager source, needed to build it (see build/patches/GameModeManager.md)
+/build/gmm-src/bundle/
 
 # Local prep for upstream pull requests (my fork work), not part of this repository
 /build/upstream/

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RepositoryUrl>https://github.com/nickj609/GameModeManager</RepositoryUrl>
+        <!-- net10.0 since 2.0.0 (CounterStrikeSharp >= 1.0.369 runs on .NET 10) -->
+        <TargetFramework>net10.0</TargetFramework>
+        <RootNamespace>GameModeManager.Shared</RootNamespace>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <!-- The plugin's version, so there's one number to change -->
+        <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\GameModeManager\Plugin.cs')), 'ModuleVersion => "([^"]+)"').Groups[1].Value)</Version>
+        <Authors>Nickj609</Authors>
+        <Description>Shared API for GameModeManager, a Counter-Strike 2 server plugin that manages game modes, maps and settings.</Description>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/nickj609/GameModeManager</PackageProjectUrl>
+        <!-- The /// docs, for IntelliSense in plugins that use the NuGet package. Only when packing: the server doesn't need them -->
+        <GenerateDocumentationFile Condition="'$(IsPacking)' == 'true'">true</GenerateDocumentationFile>
+        <!-- Same release folder as the plugin when built from the solution, else this project's own bin -->
+        <PublicDir Condition="'$(SolutionDir)' != '' And '$(SolutionDir)' != '*Undefined*'">$(SolutionDir)bin\$(Configuration)\$(TargetFramework)\Public\</PublicDir>
+        <PublicDir Condition="'$(PublicDir)' == ''">$(MSBuildProjectDirectory)\bin\$(Configuration)\$(TargetFramework)\Public\</PublicDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <PackageReference Include="CounterStrikeSharp.API" Version="1.0.378">
+        <ExcludeAssets>runtime</ExcludeAssets>
+      </PackageReference>
+    </ItemGroup>
+    <Target Name="PublicBuild" AfterTargets="AfterBuild" Condition="'$(IsPacking)' != 'true'">
+        <PropertyGroup>
+            <IsWindows Condition="'$(OS)' == 'Windows_NT'">true</IsWindows>
+        </PropertyGroup>
+        <MakeDir Directories="$(PublicDir)addons\counterstrikesharp\shared\GameModeManager.Shared"/>
+        <Exec Condition="'$(IsWindows)' == 'true'" Command="xcopy /Y /R &quot;$(OutDir)*.*&quot; &quot;$(PublicDir)addons\counterstrikesharp\shared\GameModeManager.Shared\&quot;" />
+        <!-- Elsewhere (Linux, macOS) MSBuild's own Copy: a shell would read the backslashes in these paths as escapes -->
+        <ItemGroup Condition="'$(IsWindows)' != 'true'">
+            <_PublicSharedFile Include="$(OutDir)*" />
+        </ItemGroup>
+        <Copy Condition="'$(IsWindows)' != 'true'" SourceFiles="@(_PublicSharedFile)" DestinationFolder="$(PublicDir)addons\counterstrikesharp\shared\GameModeManager.Shared\" />
+    </Target>
+</Project>

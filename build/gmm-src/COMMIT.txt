@@ -1,1 +1,1 @@
-7b5d8fedba2eda147f2e3bdb0663fb59728c259f (main, GameModeManager 2.0.0)
+fde4b16bf80c40ddef78cda7c4dc64ad05909716 (tag v2.7.0, GameModeManager 2.7.0)

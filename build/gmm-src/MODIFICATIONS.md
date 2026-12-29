@@ -1,16 +1,16 @@
 # Modified copy
 
 This is a modified copy of [nickj609/GameModeManager](https://github.com/nickj609/GameModeManager)
-(main, commit `7b5d8fedba2eda147f2e3bdb0663fb59728c259f`, version 2.0.0), MIT license (`LICENSE`, unchanged).
-The upstream `docs/` folder (README images) is left out. Modified by Kerem Ketenci for the Ghost Territory CS2 server.
+(tag v2.7.0, commit `fde4b16bf80c40ddef78cda7c4dc64ad05909716`), MIT license (`LICENSE`, unchanged).
+Left out: `docs/`, `addon/`, `tools/*.ps1`, and `bundle/` (ready-made third-party files, needed to build, take them from
+the upstream tag). Modified by Kerem Ketenci for the Ghost Territory CS2 server.
 
 | Date | File | Change |
 |---|---|---|
-| 2026-11-02 | `GameModeManager/CrossCutting/ServerManager.cs` | `RunMapCommand()`: workshop id before `changelevel` (server crash fix); `TriggerRotation()`: keep the current map when nobody voted (if the option is on) |
-| 2026-11-02 | `GameModeManager/Config.cs` | new option `MapChooser.RepeatMapWhenNoVote` (default off) |
-| 2026-11-02 | `GameModeManager/Features/MapChooserVote.cs` | new server command `css_rtv_enabled <true\|false>` (1.0.x mode cfgs) |
-| 2026-11-02 | `GameModeManager/Core/MapChooserBridge.cs` | `SetRtvEnabled()`: GG1MapChooser's `RTVSettings.AllowRTV` while running, applied again in `Initialize()` |
+| 2026-12-29 | `src/GameModeManager/Rotation/ServerManager.cs` | `RunMapCommand()`: workshop id before `changelevel` (server crash fix); `TriggerRotation()`: keep the current map when nobody voted (if the option is on) |
+| 2026-12-29 | `src/GameModeManager/Config.cs` | new option `MapChooser.RepeatMapWhenNoVote` (default off) |
 
-The crash fix and the "same map when nobody voted" option were first made on 1.x (commit 0f354d1, 2026-10-30/31)
-and redone for 2.0.0. Every change is marked with `[LOCAL PATCH]`. Details: `build/patches/GameModeManager.md`,
+Both changes were first made on 1.x (commit 0f354d1, 2026-10-30/31), redone for 2.0.0 on 2026-11-02 and for 2.7.0 on
+2026-12-29. My `css_rtv_enabled` command from 2.0.0 is gone: upstream has `css_mapvote_rtv` since 2.1.0.
+Every change is marked with `[LOCAL PATCH]`. Details: `build/patches/GameModeManager.md`,
 diff: `build/patches/GameModeManager.patch`.

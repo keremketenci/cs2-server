@@ -88,6 +88,7 @@ const pages = [
     title: 'Help: FACEIT match',
     lines: [
       header('FACEIT MATCH'),
+      row('!matchzy', 'all of these as a menu'),
       row('.ready {GREY}/ {LIME}.r', 'ready up'),
       row('.unready', 'not ready anymore'),
       row('.stay {GREY}/ {LIME}.switch', 'knife winners pick their side'),
@@ -106,6 +107,7 @@ const pages = [
     title: 'Help: utility practice',
     lines: [
       header('UTILITY PRACTICE'),
+      row('!matchzy', 'practice tools as a menu'),
       row('.rethrow', 'throw your last grenade again'),
       row('.last', 'go back to where you threw it'),
       row('.savenade <name> {GREY}/ {LIME}.loadnade', 'save / load a lineup'),

@@ -12,10 +12,11 @@
       "name": "MatchZy",
       "folder": "plugins/disabled/MatchZy",
       "repo": "shobhit-pathak/MatchZy",
-      "installed": "0.9.2",
+      "installed": "0.9.3",
       "keep": [
         "cfg/MatchZy/*_override.cfg",
-        "cfg/MatchZy/live.cfg: 'mp_friendlyfire 1' line removed"
+        "cfg/MatchZy/live.cfg: 'mp_friendlyfire 1' line removed",
+        "gamedata/matchzy.json (comes with the plugin, replace it too)"
       ]
     },
     {
@@ -42,7 +43,7 @@
       "name": "InventorySimulator",
       "folder": "plugins/InventorySimulator",
       "repo": "ianlucas/cs2-css-inventory-simulator",
-      "installed": "3.7.2",
+      "installed": "3.8.4",
       "keep": [
         "gamedata/inventory-simulator.json (comes with the plugin, replace it too)"
       ]
@@ -93,7 +94,8 @@
       "keep": [
         "configs/plugins/GG1MapChooser/GG1MapChooser.json: release config + VotesToWin 0.51, ExtendMapInVote true (10 min, max 6), RTVDelayFromStart 0, VoteDependsOnRoundWins false, VoteDependsOnTimeLimit false (no automatic end-of-map vote)",
         "shared/ggmcAPI comes with it",
-        "GameModeManager reads GG1 internals by reflection: update only together with a GameModeManager release that supports the new version"
+        "GameModeManager reads GG1 internals by reflection: update only together with a GameModeManager release that supports the new version",
+        "v2.0.0 (2026-12-28) skipped on purpose: GameModeManager 2.7.0 still ships 1.8.1"
       ]
     },
     {
@@ -137,14 +139,15 @@
       "name": "GameModeManager (self-built)",
       "folder": "plugins/GameModeManager",
       "repo": "nickj609/GameModeManager",
-      "installed": "commit:7b5d8fedba2eda147f2e3bdb0663fb59728c259f",
+      "installed": "v2.7.0",
       "keep": [
-        "configs/plugins/GameModeManager/GameModeManager.json (Version 13 since 2.0.0: RTV settings moved to MapChooser + GG1MapChooser.json)",
+        "configs/plugins/GameModeManager/GameModeManager.json (Version 19 since 2.5.0: RTV settings are in MapChooser + GG1MapChooser.json; Actions and Panel are off)",
         "release zip also has PanoramaMenuManager (plugins/MenuManagerCore), GG1MapChooser, PMM_GG1MapChooser and shared/ (GameModeManager.Shared, MenuManagerApi, ggmcAPI): update them together",
-        "never copy the zip's cfg/settings or cfg/warmup over mine (my own cfg/settings, warmup is off)",
+        "never copy the zip's cfg/settings, cfg/warmup or cfg/actions over mine (my own cfg/settings, warmup and actions are off)",
         "never copy shared/ DLLs into the plugin folder"
       ],
-      "patched": "build/patches/GameModeManager.md"
+      "patched": "build/patches/GameModeManager.md",
+      "reviewedMain": "78a76a684daa43e4d91b438f12d9166118c77055"
     },
     {
       "name": "CS2_ExecAfter",
@@ -208,7 +211,7 @@
       "name": "Advertisement (!rtv reminder)",
       "folder": "plugins/Advertisement",
       "repo": "partiusfabaa/cs2-advertisement",
-      "installed": "v2.0.1",
+      "installed": "v2.0.3",
       "keep": [
         "configs/plugins/Advertisement/Advertisement.json",
         "cfg/modes/*.cfg: unloaded in unload_plugins.cfg, loaded again in RTV modes (freeplay, deathmatch, gungame, awp, aim)",
@@ -240,15 +243,17 @@
       "name": "Retakes (Retake mode core, self-built)",
       "folder": "plugins/disabled/RetakesPlugin",
       "repo": "B3none/cs2-retakes",
-      "installed": "3.1.1",
+      "installed": "3.1.2",
       "keep": [
-        "release zip with map configs: plugins/disabled/RetakesPlugin/map_config/*.json (11 maps) and shared/RetakesPluginShared",
+        "release zip with map configs: plugins/disabled/RetakesPlugin/map_config/*.json (12 maps) and shared/RetakesPluginShared",
         "configs/plugins/RetakesPlugin/RetakesPlugin.json: EnableFallbackAllocation false (RetakesAllocator gives the weapons)",
         "cfg/cs2-retakes/retakes.cfg (ours, no mp_match_end_restart: map_voting.cfg owns it) and retakes_unload.cfg (ours, no bot_quota 10)",
         "ModuleName \"Retakes Plugin\" (modes/unload_plugins.cfg)",
+        "3.1.2 release asks for Microsoft.Extensions.Localization.Abstractions 11.0.0.0, CSS 1.0.381 ships 10.0.0.0: the release DLL fails to load, my build pins 10.0.12 (patch 2)",
         "CustomCommands !scron/!scroff/!roton/!rotoff need the patch (retakes_scramble_enabled / retakes_balance_enabled)"
       ],
-      "patched": "build/patches/RetakesPlugin.md"
+      "patched": "build/patches/RetakesPlugin.md",
+      "reviewedMain": "b4e505c78a802c2be7d571c122fc362d33fc4adf"
     },
     {
       "name": "Retakes Weapon Allocator (!guns, votes)",
@@ -287,7 +292,7 @@
       "name": "MultiAddonManager (Metamod)",
       "folder": "addons/multiaddonmanager",
       "repo": "Source2ZE/MultiAddonManager",
-      "installed": "v1.7.3",
+      "installed": "v1.7.5",
       "keep": [
         "steamrt3 build (needs only GLIBC 2.14, works on both runtimes); addons/metamod/multiaddonmanager.vdf",
         "cfg/multiaddonmanager/multiaddonmanager.cfg: mm_client_extra_addons 3792297574 (Retakes Allocator HUD)"
@@ -297,9 +302,9 @@
       "name": "All Maps (our own)",
       "folder": "plugins/AllMaps",
       "repo": "",
-      "installed": "1.3.0",
+      "installed": "1.3.1",
       "keep": [
-        "source: build/plugins/AllMaps (.NET 10 since 1.3.0)",
+        "source: build/plugins/AllMaps (.NET 10 since 1.3.0, GameModeManager 2.7 shared API since 1.3.1)",
         "!maps2 / !allmaps (@css/changemap): one page per GameModeManager mode with its maps (read from GameModeManager, no own list), map change via the GameModeManager API",
         "!modes2 / !allmodes: exec the mode cfg + reload the current map (needs GameModeManager.Shared game_mode:api)",
         "menus: PanoramaMenuManager API (menu:nfcore) since 1.3.0, before that MenuManagerAPI",

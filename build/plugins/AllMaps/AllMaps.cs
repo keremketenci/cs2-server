@@ -25,7 +25,7 @@ public class AllMapsConfig : BasePluginConfig
 public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 {
     public override string ModuleName => "All Maps";
-    public override string ModuleVersion => "1.3.0";
+    public override string ModuleVersion => "1.3.1";
     public override string ModuleAuthor => "Ghost Territory";
     public override string ModuleDescription => "!maps2 / !allmaps: any mode's maps, same mode. !modes2 / !allmodes: any mode, same map";
 
@@ -65,7 +65,7 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 
         var current = game.State.CurrentMap;
         var menu = api.GetMenu($"Mode on {current.DisplayName}");
-        foreach (var mode in game.State.Modes.Values)
+        foreach (var mode in game.State.ModesByName.Values)
         {
             var isCurrent = mode.Name == game.State.CurrentMode.Name;
             menu.AddMenuOption(isCurrent ? $"{mode.Name} (current)" : mode.Name, (p, _) =>
@@ -83,7 +83,7 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
 
         // The map has to be one GameModeManager knows from gamemodes_server.txt: a workshop map whose real name
         // differs from its list name has no workshop id here and could not be loaded again.
-        if (!game.State.Maps.TryGetValue(current.Name, out var map))
+        if (!game.State.MapsByName.TryGetValue(current.Name, out var map))
         {
             Server.PrintToChatAll($" {ChatColors.Gold}[Server] {ChatColors.Lime}{player.PlayerName}{ChatColors.Default} changes the mode to {ChatColors.Lime}{mode.Name}{ChatColors.Default} (this map is not in the map list, loading the mode's default map)");
             game.Control.ChangeMode(mode);
@@ -129,10 +129,10 @@ public class AllMaps : BasePlugin, IPluginConfig<AllMapsConfig>
     private void OpenModes(IMenuApi api, CCSPlayerController player, IGameModeApi game)
     {
         var menu = api.GetMenu("All maps");
-        foreach (var mode in game.State.Modes.Values)
+        foreach (var mode in game.State.ModesByName.Values)
         {
             // Same order as GameModeManager's !maps: map groups in the mode's order, maps in gamemodes_server.txt order
-            var maps = mode.Maps.DistinctBy(m => m.Name).ToList();
+            var maps = mode.MapSet.DistinctBy(m => m.Name).ToList();
             if (maps.Count == 0)
                 continue;
 

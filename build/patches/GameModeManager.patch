@@ -1,64 +1,25 @@
-diff --git a/GameModeManager/Config.cs b/GameModeManager/Config.cs
-index 774026f..b857d6b 100644
---- a/GameModeManager/Config.cs
-+++ b/GameModeManager/Config.cs
-@@ -34,6 +34,9 @@ namespace GameModeManager
-         public int TriggerSecondsBeforeEnd { get; set; } = 60; // Time-limited modes: start GG1's vote this many seconds before the end
+diff --git a/src/GameModeManager/Config.cs b/src/GameModeManager/Config.cs
+index b06c5a8..1a18759 100644
+--- a/src/GameModeManager/Config.cs
++++ b/src/GameModeManager/Config.cs
+@@ -40,6 +40,9 @@ namespace GameModeManager
          public int TriggerKillsBeforeEnd { get; set; } = 13; // Arms race: start GG1's vote when the leader has this many kills
+         public bool Rtv { get; set; } = true; // Lets players use !rtv and !nominate. Off doesn't affect end-of-map votes or rotations
          public bool ModesInVotes { get; set; } = true; // One random other mode offered in votes and !nominate, reshuffled every map
 +        // [LOCAL PATCH] Match ends without a vote: keep the current map and mode instead of a random map (needs
 +        // Rotation.Enabled and mp_match_end_restart 1, the engine restarts the match). A finished vote still wins.
 +        public bool RepeatMapWhenNoVote { get; set; } = false;
+         public bool NextMapMessages { get; set; } = true; // GameModeManager announces the next map or mode as a notification and a chat line, instead of GG1MapChooser's chat and center messages
      }
  
-     // Define admin panel settings
-diff --git a/GameModeManager/Core/MapChooserBridge.cs b/GameModeManager/Core/MapChooserBridge.cs
-index 1f60a99..01fd8bc 100644
---- a/GameModeManager/Core/MapChooserBridge.cs
-+++ b/GameModeManager/Core/MapChooserBridge.cs
-@@ -42,6 +42,8 @@ namespace GameModeManager.Core
-         private bool? _extendInVote;
-         private bool? _roundVote;
-         private bool? _roundVoteConfigured;
-+        private bool? _rtvEnabled; // [LOCAL PATCH] css_rtv_enabled
-+        private bool? _rtvConfigured; // [LOCAL PATCH] AllowRTV from GG1MapChooser.json
-         private const BindingFlags AnyInstance = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-         public static string MapsFile => Path.Join(Server.GameDirectory, "csgo", "cfg", "GGMCmaps.json");
-         public static string PoolsFile => Path.Join(Server.GameDirectory, "csgo", "cfg", "GGMCmaps.tuning.json");
-@@ -65,6 +67,8 @@ namespace GameModeManager.Core
-                 SetExtendInVote(extend);
-             if (_roundVote is bool roundVote)
-                 SetRoundVote(roundVote);
-+            if (_rtvEnabled is bool rtv) // [LOCAL PATCH]
-+                SetRtvEnabled(rtv);
- 
-             LoadPools();
-             AddModeBadges();
-@@ -511,6 +515,16 @@ namespace GameModeManager.Core
-             SetGG1Option("WinDrawSettings", "VoteDependsOnRoundWins", enabled && _roundVoteConfigured != false);
-         }
- 
-+        // [LOCAL PATCH] RTV on or off for the current mode (css_rtv_enabled in mode cfgs). GG1's !rtv reads
-+        // RTVSettings.AllowRTV on every call. On again means what GG1MapChooser.json says.
-+        public void SetRtvEnabled(bool enabled)
-+        {
-+            _rtvEnabled = enabled;
-+            var settings = GetGG1Settings("RTVSettings");
-+            _rtvConfigured ??= settings?.GetType().GetProperty("AllowRTV")?.GetValue(settings) as bool?;
-+            SetGG1Option("RTVSettings", "AllowRTV", enabled && _rtvConfigured != false);
-+        }
-+
-         private static object? GetGG1Settings(string section)
-         {
-             var mapChooser = FindMapChooser();
-diff --git a/GameModeManager/CrossCutting/ServerManager.cs b/GameModeManager/CrossCutting/ServerManager.cs
-index b613358..36f3707 100644
---- a/GameModeManager/CrossCutting/ServerManager.cs
-+++ b/GameModeManager/CrossCutting/ServerManager.cs
-@@ -122,10 +122,13 @@ namespace GameModeManager.CrossCutting
- 
+diff --git a/src/GameModeManager/Rotation/ServerManager.cs b/src/GameModeManager/Rotation/ServerManager.cs
+index 13b1bee..8a666f7 100644
+--- a/src/GameModeManager/Rotation/ServerManager.cs
++++ b/src/GameModeManager/Rotation/ServerManager.cs
+@@ -180,10 +180,13 @@ namespace GameModeManager.Rotation
          private void RunMapCommand(IMap nextMap)
          {
+             _events.RaiseMapChanging(nextMap.Name);
 -            if (Server.IsMapValid(nextMap.Name))
 -                Server.ExecuteCommand($"changelevel \"{nextMap.Name}\"");
 -            else if (nextMap.WorkshopId != -1)
@@ -72,7 +33,7 @@ index b613358..36f3707 100644
              else
                  Server.ExecuteCommand($"ds_workshop_changelevel \"{nextMap.Name}\"");
          }
-@@ -214,6 +217,15 @@ namespace GameModeManager.CrossCutting
+@@ -330,6 +333,15 @@ namespace GameModeManager.Rotation
              if (MapChanging)
                  return;
  
@@ -85,34 +46,6 @@ index b613358..36f3707 100644
 +                return;
 +            }
 +
-             bool modeDue = _config.Rotation.ModeRotation &&
-                 _pluginState.Game.MapRotations != 0 && _pluginState.Game.MapRotations % _config.Rotation.ModeInterval == 0;
-             _pluginState.Game.MapRotations++;
-diff --git a/GameModeManager/Features/MapChooserVote.cs b/GameModeManager/Features/MapChooserVote.cs
-index 78509c7..ef256d8 100644
---- a/GameModeManager/Features/MapChooserVote.cs
-+++ b/GameModeManager/Features/MapChooserVote.cs
-@@ -59,6 +59,8 @@ namespace GameModeManager.Features
-             plugin.AddCommand("css_rtv_end_of_map_vote", "Same as css_mapvote_auto.", OnAutoVoteCommand);
-             plugin.AddCommand("css_rtv_extend", "Same as css_mapvote_extend.", OnExtendCommand);
-             plugin.AddCommand("css_rtv_start_vote", "Starts the end-of-map vote.", OnStartVoteCommand);
-+            // [LOCAL PATCH] 1.0.x mode cfgs also run css_rtv_enabled (off for FACEIT matches), 2.0.0 dropped it
-+            plugin.AddCommand("css_rtv_enabled", "RTV on or off for this mode. Usage: css_rtv_enabled <true|false>", OnRtvEnabledCommand);
- 
-             plugin.AddCommandListener("host_workshop_map", OnWorkshopMapCommand, HookMode.Pre);
-             plugin.RegisterEventHandler<EventRoundStart>(OnRoundStart);
-@@ -109,6 +111,14 @@ namespace GameModeManager.Features
-             _mapChooser.StartMapVote();
-         }
- 
-+        // [LOCAL PATCH] css_rtv_enabled, same pattern as css_mapvote_extend
-+        [CommandHelper(minArgs: 1, usage: "<true|false>", whoCanExecute: CommandUsage.SERVER_ONLY)]
-+        public void OnRtvEnabledCommand(CCSPlayerController? player, CommandInfo command)
-+        {
-+            if (bool.TryParse(command.ArgByIndex(1), out bool enabled))
-+                _mapChooser.SetRtvEnabled(enabled);
-+        }
-+
-         // Define event handlers
-         // GG1 runs host_workshop_map when a vote's winner is a workshop map. A mode entry isn't one: change the mode
-         // instead. GG1 has already counted down, so no second delay.
+             // A next map or mode that was picked goes first. Picked over the mode change that's due, a map leaves it due: it
+             // comes at the end of that one, not a whole Rotation.ModeInterval later.
+             bool modeDue = _mapChooser.ModeChangeDue();

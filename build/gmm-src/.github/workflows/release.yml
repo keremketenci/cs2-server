@@ -1,7 +1,8 @@
 name: Build & Release
 
-# Merging to main publishes a release when ModuleVersion in GameModeManager/Plugin.cs is a version without a release.
-# Merges that don't change the version only build. Pull requests build too, with the zip and the notes to look at.
+# Merging to main publishes a release when ModuleVersion in src/GameModeManager/Plugin.cs is a version without a release.
+# Merges that don't change the version only build. Pull requests build too, with the zip and the notes to look at. A change
+# to GameModeManager.Shared fails the build until the version moves (check-version.ps1), and the wiki follows releases.
 
 permissions: {}
 
@@ -12,6 +13,12 @@ on:
     branches: [main]
   # Publish again by hand, e.g. after a failed run
   workflow_dispatch:
+
+# One run at a time on main, in order: two merges close together would race for the same release and wiki push. A run that
+# may be publishing is never cancelled; a pull request's older run is.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -28,24 +35,34 @@ jobs:
         working-directory: GameModeManager
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: GameModeManager
           fetch-depth: 0
           fetch-tags: true
+          persist-credentials: false
 
-      # GameModeManager.csproj references MenuManagerApi from this sibling folder. Same version as the server repo.
+      # GameModeManager.csproj references MenuManagerApi from this sibling folder. Same version as the server repo. By commit,
+      # as it's built into the published zip and a tag can be moved: git rev-list -n1 <tag> in that repo gives a new one
       - name: Checkout PanoramaMenuManager
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           repository: RRimmer/PanoramaMenuManagerCS2
-          ref: MenuManagerCS2-1.3.00
+          ref: 279d2bbfac084ed3f2b8e286932a5d9b707b1fb0 # MenuManagerCS2-1.3.01
           path: PanoramaMenuManagerCS2
+          persist-credentials: false
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '10.0.x'
+
+      # GameModeManager.Shared changed since the last release, so ModuleVersion has to move: NuGet keeps the first upload
+      # of a version, and plugins built on the package would never see the new API
+      - name: Check the version moved with the API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-version.ps1
 
       - name: Build and package
         id: package
@@ -65,8 +82,45 @@ jobs:
           "publish=$publish" >> $env:GITHUB_OUTPUT
 
           # The default config needs the published Workshop addon, or players get no menus
-          if ($publish -eq "true" -and (Select-String -Quiet -SimpleMatch 'WorkshopAddon { get; set; } = "";' GameModeManager/Config.cs)) {
-            "Publish the Workshop addon and put its ID as the WorkshopAddon default in GameModeManager/Config.cs before releasing."
+          if ($publish -eq "true" -and (Select-String -Quiet -SimpleMatch 'WorkshopAddon { get; set; } = "";' src/GameModeManager/Config.cs)) {
+            "Publish the Workshop addon and put its ID as the WorkshopAddon default in src/GameModeManager/Config.cs before releasing."
+            exit 1
+          }
+
+      # Here too, not only in ci.yml: publishing waits for this job, not for that workflow
+      - name: Test
+        run: |
+          dotnet test GameModeManager.sln -c Release
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Check bundled files are the recorded ones
+        run: .github/scripts/check-bundle.ps1
+
+      - name: Check bundled plugins
+        run: .github/scripts/check-integrations.ps1
+
+      - name: Check menu row texts fit
+        run: .github/scripts/check-menu-labels.ps1
+
+      - name: Check translations
+        run: .github/scripts/check-translations.ps1
+
+      - name: Check docs
+        run: .github/scripts/check-docs.ps1
+
+      # Stops a release on purpose, also when the file can't be read: it's the config most people upgrade with
+      - name: Check Kus's config
+        run: |
+          $config = "$env:RUNNER_TEMP/GameModeManager.json"
+          $source = "https://raw.githubusercontent.com/kus/cs2-modded-server/master/game/csgo/addons/counterstrikesharp/configs/plugins/GameModeManager/GameModeManager.json"
+          try { Invoke-WebRequest -UseBasicParsing -OutFile $config -Uri $source }
+          catch {
+            "::error::Kus's GameModeManager.json couldn't be read ($($_.Exception.Message)). It may have moved: look at $source, then run this again."
+            exit 1
+          }
+          dotnet run --project tools/ConfigCheck -c Release -- $config
+          if ($LASTEXITCODE -ne 0) {
+            "::error::This version doesn't load Kus's config, so his server would lose GameModeManager after an update. Make it load here, or fix it in kus/cs2-modded-server first."
             exit 1
           }
 
@@ -80,7 +134,7 @@ jobs:
           Get-Content "$env:RUNNER_TEMP/release/notes.md" -Raw >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release
           path: ${{ runner.temp }}/release/
@@ -88,19 +142,31 @@ jobs:
 
   publish:
     needs: build
-    if: needs.build.outputs.publish == 'true'
+    if: needs.build.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     permissions:
       contents: write
+      id-token: write        # With attestations: signs where the zip was built (gh attestation verify)
+      attestations: write
     defaults:
       run:
         shell: pwsh
     steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
       - name: Download package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release
           path: release
+
+      - name: Attest the package
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+        with:
+          subject-path: release/GameModeManager_v*.zip
 
       - name: Publish release
         env:
@@ -113,3 +179,102 @@ jobs:
             --title "GameModeManager v$env:VERSION" `
             --notes-file release/notes.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Write Discord post
+        run: .github/scripts/discord-release.ps1 -Version "${{ needs.build.outputs.version }}" -Repo "${{ github.repository }}" -NotesFile release/notes.md
+
+  # Publishes the package when its version isn't on NuGet yet, so a run can also catch up after a missed one. Uses NuGet's
+  # Trusted Publishing, so there's no key to store: nuget.org needs a policy for this repo and release.yml. It also goes to
+  # GitHub Packages, which is what the repo's Packages list shows.
+  # After the release: when that fails, its version isn't on NuGet either. Without a new version there's no release to wait for.
+  nuget:
+    needs: [build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.publish.result) && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Pack
+        run: |
+          dotnet pack src/GameModeManager.Shared/GameModeManager.Shared.csproj -c Release -o nupkg -p:IsPacking=true
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # The temporary key lasts an hour, so it's requested right before the push
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: nickj609
+
+      - name: Publish package
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          # Full paths: on Windows, dotnet nuget push doesn't expand "nupkg/*.nupkg". --skip-duplicate leaves a version that's already on NuGet alone
+          $packages = @(Get-ChildItem nupkg -Filter *.nupkg)
+          if ($packages.Count -eq 0) { "No package in nupkg"; exit 1 }
+          foreach ($package in $packages) {
+            dotnet nuget push $package.FullName --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+      - name: Publish to GitHub Packages
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          foreach ($package in @(Get-ChildItem nupkg -Filter *.nupkg)) {
+            dotnet nuget push $package.FullName --api-key $env:GH_TOKEN --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" --skip-duplicate
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+  # docs/wiki is the source of the GitHub wiki: edit the pages there, because this replaces what's on the wiki. Only with a
+  # release, so the wiki never describes a version that isn't out yet; to publish a wiki fix between releases, run this
+  # workflow by hand (it then publishes no release, as the version has one already)
+  wiki:
+    needs: [build, publish]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      (needs.publish.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.publish.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Publish wiki
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.wiki.git" wiki
+          # Emptied first, so a page renamed or removed here goes from the wiki too (its history keeps it)
+          rm -f wiki/*.md
+          cp docs/wiki/*.md wiki/
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update from ${{ github.sha }}"
+          git push
